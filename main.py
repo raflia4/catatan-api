@@ -1,8 +1,11 @@
 import sqlite3
+from pydantic import BaseModel
 
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
+class CatatanBaru(BaseModel):
+    teks: str
 
 DB_FILE = "catatan.db"
 
@@ -83,21 +86,21 @@ def lihat_catatan():
 
 
 @app.post("/catatan")
-def tambah_catatan(teks: str):
-    if not teks.strip():
+def tambah_catatan(data: CatatanBaru):
+    if not data.teks.strip():
         raise HTTPException(status_code=400,detail="catatan tidak boleh kosong")
-    id_baru = db_tambah(teks.strip())
+    id_baru = db_tambah(data.teks.strip())
     return {"pesan": "tersimpan", "id": id_baru}
 
 
 @app.put("/catatan/{id_catatan}")
-def ubah_catatan(id_catatan: int, teks: str):
-    if not teks.strip():
+def ubah_catatan(id_catatan: int, data: CatatanBaru):
+    if not data.teks.strip():
         raise HTTPException(status_code=400, detail="catatan tidak boleh kosong")
-    jumlah = db_ubah(id_catatan, teks.strip())
+    jumlah = db_ubah(id_catatan, data.teks.strip())
     if jumlah == 0:
         raise HTTPException(status_code=404, detail=f"catatan dengan id {id_catatan} tidak ditemukan")
-    return {"pesan": "diubah", "id": id_catatan, "teks_baru": teks.strip()}
+    return {"pesan": "diubah", "id": id_catatan, "teks_baru": data.teks.strip()}
 
 @app.delete("/catatan/{id_catatan}")
 def hapus_catatan(id_catatan: int):
