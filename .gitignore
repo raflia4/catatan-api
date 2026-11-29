@@ -3,3 +3,5 @@ __pycache__/
 catatan.json
 catatan_rusak.json
 latihan.py
+catatan.db
+*.db

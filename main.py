@@ -1,25 +1,74 @@
-import json
-import os
+import sqlite3
 
 from fastapi import FastAPI, HTTPException
 
 app = FastAPI()
 
-NAMA_FILE = "catatan.json"
+DB_FILE = "catatan.db"
 
-def muat():
-    if os.path.exists(NAMA_FILE):
-        try:
-            with open(NAMA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except json.JSONDecodeError:
-            os.replace(NAMA_FILE, "catatan_rusak.json")
-            print("file rusak, mulai dari kosong")
-    return[]
 
-def simpan(data):
-    with open (NAMA_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+def siapkan_tabel():
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("""
+    CREATE TABLE IF NOT EXISTS catatan (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        teks TEXT NOT NULL
+    )
+    """)
+    conn.commit()
+    conn.close()
+
+
+def db_tambah(teks):
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("INSERT INTO catatan (teks) VALUES (?)", (teks,))
+    conn.commit()
+    id_baru = cur.lastrowid
+    conn.close()
+    return id_baru
+
+
+def db_ambil_semua():
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("SELECT id, teks FROM catatan")
+    hasil = []
+    for baris in cur.fetchall():
+        hasil.append({"id": baris[0], "teks": baris[1]})
+    conn.close()
+    return hasil
+
+def db_ambil_satu(id_catatan):
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("SELECT id, teks FROM catatan WHERE id = ?", (id_catatan,))
+    baris = cur.fetchone()
+    conn.close()
+    if baris is None:
+        return None
+    return {"id": baris[0], "teks": baris[1]}
+
+
+def db_ubah(id_catatan, teks_baru):
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("UPDATE catatan SET teks = ? WHERE id = ?", (teks_baru, id_catatan))
+    conn.commit()
+    jumlah = cur.rowcount
+    conn.close()
+    return jumlah
+
+
+def db_hapus(id_catatan):
+    conn = sqlite3.connect(DB_FILE)
+    cur = conn.cursor()
+    cur.execute("DELETE FROM catatan WHERE id = ?", (id_catatan,))
+    conn.commit()
+    jumlah = cur.rowcount
+    conn.close()
+    return jumlah
 
 @app.get("/sapa")
 def halo():
@@ -30,53 +79,33 @@ def tentang():
 
 @app.get("/catatan")
 def lihat_catatan():
-    return muat()
+    return db_ambil_semua()
 
 
 @app.post("/catatan")
 def tambah_catatan(teks: str):
     if not teks.strip():
-        raise HTTPException(
-            status_code=400,
-            detail="catatan tidak boleh kosong"
-        )
+        raise HTTPException(status_code=400,detail="catatan tidak boleh kosong")
+    id_baru = db_tambah(teks.strip())
+    return {"pesan": "tersimpan", "id": id_baru}
 
-    catatan = muat()
-    catatan.append(teks.strip())
-    simpan(catatan)
 
-    return {"pesan": "tersimpan", "total": len(catatan)}
-
-@app.delete("/catatan/{nomor}")
-def hapus_catatan(nomor: int):
-    catatan = muat()
-    if nomor < 1 or nomor > len(catatan):
-        raise HTTPException(
-            status_code=404,
-            detail=f"catatan nomor {nomor} tidak di temukan"
-        )
-
-    indeks = nomor - 1
-    teks_terhapus = catatan.pop(indeks)
-    simpan(catatan)
-
-    return {
-        "pesan": "catatan dihapus",
-        "teks_terhapus": teks_terhapus,
-        "total": len(catatan)
-    }
-
-@app.put("/catatan/{nomor}")
-def ubah_catatan(nomor: int, teks: str):
+@app.put("/catatan/{id_catatan}")
+def ubah_catatan(id_catatan: int, teks: str):
     if not teks.strip():
         raise HTTPException(status_code=400, detail="catatan tidak boleh kosong")
+    jumlah = db_ubah(id_catatan, teks.strip())
+    if jumlah == 0:
+        raise HTTPException(status_code=404, detail=f"catatan dengan id {id_catatan} tidak ditemukan")
+    return {"pesan": "diubah", "id": id_catatan, "teks_baru": teks.strip()}
 
-    catatan = muat()
-    if nomor < 1 or nomor > len(catatan):
-        raise HTTPException(status_code=404, detail=f"catatan nomor {nomor} tidak ditemukan")
+@app.delete("/catatan/{id_catatan}")
+def hapus_catatan(id_catatan: int):
+    jumlah = db_hapus(id_catatan)
+    if jumlah == 0:
+        raise HTTPException(status_code=404, detail=f"catatan dengan id {id_catatan} tidak ditemukan")
+    return {"pesan": "catatan dihapus", "id": id_catatan}
 
-    teks_lama = catatan[nomor - 1]
-    catatan[nomor - 1] = teks.strip()
-    simpan(catatan)
 
-    return {"pesan": "diubah", "teks_lama": teks_lama, "teks_baru": teks.strip()}
+
+siapkan_tabel()
