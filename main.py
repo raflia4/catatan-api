@@ -73,12 +73,6 @@ def db_hapus(id_catatan):
     conn.close()
     return jumlah
 
-@app.get("/sapa")
-def halo():
-    return {"pesan": "halo semua"}
-@app.get("/tentang")
-def tentang():
-    return {"nama": "API Catatan", "versi": "1.0"}
 
 @app.get("/catatan")
 def lihat_catatan():
