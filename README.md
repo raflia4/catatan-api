@@ -9,11 +9,9 @@ Versi API dari aplikasi catatan terminal di repo `catatan-cli`.
 | Metode | Alamat | Fungsi |
 |---|---|---|
 | GET | `/catatan` | Lihat semua catatan |
-| POST | `/catatan?teks=...` | Tambah catatan |
-| PUT | `/catatan/{id_catatan}?teks=...` | Ubah catatan |
+| POST | `/catatan` (badan: `{"teks": "..."}`) | Tambah catatan |
+| PUT | `/catatan/{id_catatan}` (badan: `{"teks": "..."}`) | Ubah catatan |
 | DELETE | `/catatan/{id_catatan}` | Hapus catatan |
-| GET | `/sapa` | Cek server hidup |
-| GET | `/tentang` | Info API |
 
 ## Cara menjalankan
 
@@ -33,4 +31,5 @@ Buka `http://127.0.0.1:8000/docs` untuk mencoba semua endpoint.
 ## Yang dipelajari
 
 FastAPI, metode HTTP (GET, POST, PUT, DELETE), SQLite dan perintah SQL dasar,
-`HTTPException`, serta memakai ulang logika dari aplikasi terminal.
+validasi data dengan Pydantic, `HTTPException`, serta memakai ulang logika
+dari aplikasi terminal.
